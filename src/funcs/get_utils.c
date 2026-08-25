@@ -1,7 +1,10 @@
+#define _POSIX_C_SOURCE 199309L
 
+#include "get_utils.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <netinet/ip.h>
+#include <time.h>
 #include <unistd.h>
 
 int get_local_ip(char *dst_ip, char *buff) {
@@ -24,4 +27,10 @@ int get_local_ip(char *dst_ip, char *buff) {
   inet_ntop(AF_INET, &sin.sin_addr, buff, INET_ADDRSTRLEN);
   close(fd);
   return 0;
+}
+double get_time(void) {
+  struct timespec ts;
+
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (double)(ts.tv_sec) + (double)(ts.tv_nsec / 1e9);
 }

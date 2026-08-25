@@ -1,8 +1,9 @@
 #ifndef ip_checksums
 #define ip_checksums
-#include <stdint.h>
 #include <linux/tcp.h>
 #include <netinet/ip.h>
+#include <stdint.h>
+
 struct __attribute__((packed)) pseudo_tcp {
   uint32_t source_addr;
   uint32_t dest_addr;
@@ -13,5 +14,6 @@ struct __attribute__((packed)) pseudo_tcp {
 
 unsigned short calc_ip_checksum(struct iphdr *ip);
 
-unsigned short calc_tcp_checksum(struct tcphdr *tcp, struct pseudo_tcp *pseudo, char *buff);
+unsigned short calc_tcp_checksum(struct tcphdr *tcp, struct pseudo_tcp *pseudo,
+                                 char *buff);
 #endif
