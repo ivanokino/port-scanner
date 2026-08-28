@@ -1,36 +1,68 @@
 
 
+#include "checksum_funcs.h"
+#include "options_parse.h"
+#include "packet_build_funcs.h"
 #include "pthread.h"
+#include "reader_thread.h"
 #include "time.h"
 #include <arpa/inet.h>
 #include <errno.h>
+#include <getopt.h>
+
+#include <unistd.h>
+
 #include <netinet/in.h>
 #include <netinet/ip.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "checksum_funcs.h"
-#include "packet_build_funcs.h"
-#include "reader_thread.h"
-
 #define SOURCE_PORT 8080
 
 int main(int argc, char *argv[]) {
+  static struct option options[] = {{"all", no_argument, 0, 'a'},
+                                    {"ports", required_argument, 0, 'p'},
+                                    {"help", no_argument, 0, 'h'},
+                                    {0, 0, 0, 0}
 
-  char *dst_ip = argv[1];
+  };
 
-  char buff[4096] = {0};
+  int opt;
+  char *dst_ip;
   unsigned short start_port, end_port;
 
-  if (!(strcmp((char *)(argv[2]), "-a"))) {
-    start_port = 1;
-    end_port = 65535;
+  if (*argv[1] != '-') {
+    dst_ip = argv[1];
+    optind = 2;
   } else {
-    start_port = (unsigned short)strtol(argv[2], NULL, 10);
-    end_port = (unsigned short)strtol(argv[3], NULL, 10);
+
+    dst_ip = "127.0.0.1";
   }
+
+  while ((opt = getopt_long(argc, argv, "ahp:", options, NULL)) != -1) {
+    switch (opt) {
+    case 'a':
+      start_port = 1;
+      end_port = 65535;
+      break;
+    case 'h':
+      printf("-a - scan all ports\n-p - write ports to scan(example: -p "
+             "1000-5000\n");
+
+      return 0;
+
+    case 'p':
+{
+      struct ports ports = parse_p(optarg);
+      start_port = ports.start_port;
+      end_port = ports.end_port;
+      break;
+}
+    }
+  }
+
+  char buff[4096] = {0};
 
   int sock_fd = socket(PF_INET, SOCK_RAW | SOCK_NONBLOCK, IPPROTO_TCP);
   if (sock_fd < 0) {
@@ -56,7 +88,6 @@ int main(int argc, char *argv[]) {
   int current_port = start_port;
 
   int pack_counter = 0;
-  ;
 
   unsigned long int thread_id, create_status;
   create_status =
@@ -65,14 +96,12 @@ int main(int argc, char *argv[]) {
     printf("error in pthread_create\n");
     return 1;
   }
-
   struct timespec ts = {0};
   ts.tv_nsec = 10000000;
 
   while (1) {
-
     if (current_port <= end_port) {
-
+      // nanosleep(&ts, NULL);
       if (pack_counter == 50) {
         nanosleep(&ts, NULL);
         pack_counter = 0;

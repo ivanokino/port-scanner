@@ -6,5 +6,6 @@ For Linux, requires root privileges cuz of raw socket.
 To build:
 ```bash
 make
-sudo ./main <ip> <start_port> <end_port>
+./main -h
+sudo ./main <ip> -p <start_port>-<end_port>
 ```
