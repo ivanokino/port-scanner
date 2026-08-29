@@ -40,6 +40,8 @@ int main(int argc, char *argv[]) {
     dst_ip = "127.0.0.1";
   }
 
+  uint32_t local_ip = get_local_ip(dst_ip);
+
   while ((opt = getopt_long(argc, argv, "ahp:", options, NULL)) != -1) {
     switch (opt) {
     case 'a':
@@ -52,13 +54,12 @@ int main(int argc, char *argv[]) {
 
       return 0;
 
-    case 'p':
-{
+    case 'p': {
       struct ports ports = parse_p(optarg);
       start_port = ports.start_port;
       end_port = ports.end_port;
       break;
-}
+    }
     }
   }
 
@@ -107,7 +108,7 @@ int main(int argc, char *argv[]) {
         pack_counter = 0;
       }
 
-      build_syn_packet(dst_ip, current_port, buff);
+      build_syn_packet(dst_ip, current_port, buff, local_ip);
       sendto(sock_fd, buff, ntohs(ip->tot_len), 0, sin_ptr, sizeof(sin));
       pack_counter++;
       current_port++;

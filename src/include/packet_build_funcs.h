@@ -8,5 +8,5 @@
 #include <arpa/inet.h>
 #include <linux/tcp.h>
 #include <netinet/in.h>
-void build_syn_packet(char *dst_ip, unsigned short dst_port, char *buff);
+void build_syn_packet(char *dst_ip, unsigned short dst_port, char *buff, uint32_t local_ip);
 #endif

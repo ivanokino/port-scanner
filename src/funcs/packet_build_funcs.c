@@ -1,10 +1,8 @@
 #include "packet_build_funcs.h"
 #include "checksum_funcs.h"
 
-void build_syn_packet(char *dst_ip, unsigned short dst_port, char *buff) {
-
-  char local_ip[INET_ADDRSTRLEN] = {0};
-  get_local_ip(dst_ip, local_ip);
+void build_syn_packet(char *dst_ip, unsigned short dst_port, char *buff,
+                      uint32_t local_ip) {
 
   struct pseudo_tcp pseudo = {0};
   struct iphdr *ip = (struct iphdr *)buff;
@@ -19,11 +17,11 @@ void build_syn_packet(char *dst_ip, unsigned short dst_port, char *buff) {
   ip->ttl = 64;                // count of routers what he can jump from
   ip->protocol = IPPROTO_TCP;
   ip->check = 0;
-  inet_pton(AF_INET, local_ip, &ip->saddr);
+  ip->saddr = local_ip;
   inet_pton(AF_INET, dst_ip, &ip->daddr);
 
   // PSEUDO TCP
-  inet_pton(AF_INET, local_ip, &pseudo.source_addr);
+  pseudo.source_addr = local_ip;
   inet_pton(AF_INET, dst_ip, &pseudo.dest_addr);
 
   ip->check = calc_ip_checksum(ip);

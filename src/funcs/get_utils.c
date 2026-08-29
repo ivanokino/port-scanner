@@ -6,8 +6,8 @@
 #include <netinet/ip.h>
 #include <time.h>
 #include <unistd.h>
-
-int get_local_ip(char *dst_ip, char *buff) {
+//RETURNS IN BE
+int get_local_ip(char *dst_ip) {
 
   int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   struct sockaddr_in sin;
@@ -24,9 +24,9 @@ int get_local_ip(char *dst_ip, char *buff) {
 
   getsockname(fd, (struct sockaddr *)&sin, &sin_len);
 
-  inet_ntop(AF_INET, &sin.sin_addr, buff, INET_ADDRSTRLEN);
+
   close(fd);
-  return 0;
+  return sin.sin_addr.s_addr;
 }
 double get_time(void) {
   struct timespec ts;
