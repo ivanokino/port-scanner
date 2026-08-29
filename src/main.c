@@ -1,5 +1,3 @@
-
-
 #include "checksum_funcs.h"
 #include "options_parse.h"
 #include "packet_build_funcs.h"
@@ -18,7 +16,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdatomic.h>
 #define SOURCE_PORT 8080
+
+
+atomic_bool scan_finished = 0;
 
 int main(int argc, char *argv[]) {
   static struct option options[] = {{"all", no_argument, 0, 'a'},
@@ -116,7 +118,9 @@ int main(int argc, char *argv[]) {
       break;
     }
   }
+  atomic_store(&scan_finished, 1);
 
   pthread_join(thread_id, NULL);
+  close(sock_fd);
   return 0;
 }
