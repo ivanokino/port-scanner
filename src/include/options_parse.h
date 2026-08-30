@@ -1,8 +1,8 @@
 #ifndef OPTPARSE
 #define OPTPARSE
 struct ports{
-    unsigned int start_port;
-    unsigned int end_port;
+     int start_port;
+     int end_port;
 };
 
 

@@ -2,6 +2,7 @@
 #include "options_parse.h"
 #include "packet_build_funcs.h"
 #include "pthread.h"
+#include "rand_funcs.h"
 #include "reader_thread.h"
 #include "time.h"
 #include <arpa/inet.h>
@@ -13,12 +14,11 @@
 #include <netinet/in.h>
 #include <netinet/ip.h>
 #include <poll.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdatomic.h>
 #define SOURCE_PORT 8080
-
 
 atomic_bool scan_finished = 0;
 
@@ -29,10 +29,12 @@ int main(int argc, char *argv[]) {
                                     {0, 0, 0, 0}
 
   };
+  srand(time(NULL));
 
+  unsigned short *ports = malloc(65536 * sizeof(unsigned short));
   int opt;
   char *dst_ip;
-  unsigned short start_port, end_port;
+  int start_port, end_port;
 
   if (*argv[1] != '-') {
     dst_ip = argv[1];
@@ -60,6 +62,12 @@ int main(int argc, char *argv[]) {
       struct ports ports = parse_p(optarg);
       start_port = ports.start_port;
       end_port = ports.end_port;
+
+      if (start_port < 0)
+        start_port = 1;
+      if (end_port >= 65536)
+        end_port = 65535;
+
       break;
     }
     }
@@ -88,6 +96,8 @@ int main(int argc, char *argv[]) {
   sin.sin_port = htons(start_port);
   sin.sin_addr.s_addr = inet_addr(dst_ip);
 
+  make_rand_array(start_port, end_port, ports);
+
   int current_port = start_port;
 
   int pack_counter = 0;
@@ -110,7 +120,7 @@ int main(int argc, char *argv[]) {
         pack_counter = 0;
       }
 
-      build_syn_packet(dst_ip, current_port, buff, local_ip);
+      build_syn_packet(dst_ip, ports[current_port], buff, local_ip);
       sendto(sock_fd, buff, ntohs(ip->tot_len), 0, sin_ptr, sizeof(sin));
       pack_counter++;
       current_port++;
