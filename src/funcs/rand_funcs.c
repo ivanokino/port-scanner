@@ -8,13 +8,14 @@ unsigned short *make_rand_array(unsigned short start_port,
   int rand_num = 0;
 
   unsigned short buff = 0;
+  int count = end_port - start_port + 1;
 
-  for (int i = start_port; i <= end_port; i++) {
-    arr[i] = i;
+  for (int i = 0; i <= count; i++) {
+    arr[i] = start_port + i;
   }
 
-  for (int i = end_port; i > start_port; i--) {
-    rand_num = rand() % (i - start_port + 1) + start_port;
+  for (int i = count - 1; i > 0; i--) {
+    rand_num = rand() % (i + 1);
     buff = arr[i];
     arr[i] = arr[rand_num];
     arr[rand_num] = buff;

@@ -31,7 +31,6 @@ int main(int argc, char *argv[]) {
   };
   srand(time(NULL));
 
-  unsigned short *ports = malloc(65536 * sizeof(unsigned short));
   int opt;
   char *dst_ip;
   int start_port, end_port;
@@ -73,6 +72,9 @@ int main(int argc, char *argv[]) {
     }
   }
 
+  unsigned short *ports =
+      malloc((end_port - start_port + 1) * sizeof(unsigned short));
+
   char buff[4096] = {0};
 
   int sock_fd = socket(PF_INET, SOCK_RAW | SOCK_NONBLOCK, IPPROTO_TCP);
@@ -102,6 +104,8 @@ int main(int argc, char *argv[]) {
 
   int pack_counter = 0;
 
+  int arr_index_counter = 0;
+
   unsigned long int thread_id, create_status;
   create_status =
       pthread_create(&thread_id, NULL, (void *)thread_read, (void *)&sock_fd);
@@ -120,10 +124,11 @@ int main(int argc, char *argv[]) {
         pack_counter = 0;
       }
 
-      build_syn_packet(dst_ip, ports[current_port], buff, local_ip);
+      build_syn_packet(dst_ip, ports[arr_index_counter], buff, local_ip);
       sendto(sock_fd, buff, ntohs(ip->tot_len), 0, sin_ptr, sizeof(sin));
       pack_counter++;
       current_port++;
+      arr_index_counter++;
     } else {
       break;
     }
