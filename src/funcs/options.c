@@ -1,7 +1,6 @@
-
-#include "options_parse.h"
-#include <stdio.h>
+#include "options.h"
 #include "stdlib.h"
+#include <stdio.h>
 
 struct ports parse_p(char *optarg) {
 
@@ -9,6 +8,7 @@ struct ports parse_p(char *optarg) {
   char end_port_str[10];
   unsigned short counter_start = 0;
   unsigned short counter_end = 0;
+  
   for (unsigned short i = 0; optarg[i] != '-'; i++) {
     start_port_str[i] = optarg[i];
     counter_start++;
@@ -21,7 +21,7 @@ struct ports parse_p(char *optarg) {
   struct ports ports;
 
   end_port_str[counter_end] = '\0';
-  ports.start_port = atoi (start_port_str);
+  ports.start_port = atoi(start_port_str);
   ports.end_port = atoi(end_port_str);
   return ports;
 }

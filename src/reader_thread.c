@@ -1,5 +1,5 @@
-#include "checksum_funcs.h"
-#include "packet_build_funcs.h"
+#include <utils.h>
+#include "packet.h"
 #include <errno.h>
 #include <memory.h>
 #include <netinet/in.h>
@@ -35,7 +35,7 @@ void *thread_read(void *arg) {
       if (errno == EINTR) { // iF EINTR RETRY
         continue;
       } else {
-        perror("poll error"); // IF SOMETTHING VERY BAD - EXIT
+        perror("poll error"); // IF SOMETHING VERY BAD - EXIT
         pthread_exit(NULL);
       }
     }

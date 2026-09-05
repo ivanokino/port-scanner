@@ -1,5 +1,12 @@
-#ifndef ip_checksums
-#define ip_checksums
+#ifndef PACK_BUILD
+#define PACK_BUILD
+
+#include <netinet/ip.h>
+#define IP_DF 0x4000
+
+#include <arpa/inet.h>
+#include <linux/tcp.h>
+
 #include <linux/tcp.h>
 #include <netinet/ip.h>
 #include <stdint.h>
@@ -12,8 +19,7 @@ struct __attribute__((packed)) pseudo_tcp {
   uint16_t lenght;     // tcp header+data in bytes
 };
 
-unsigned short calc_ip_checksum(struct iphdr *ip);
+void build_syn_packet(int dst_ip, unsigned short dst_port, char *buff,
+                      uint32_t local_ip);
 
-unsigned short calc_tcp_checksum(struct tcphdr *tcp, struct pseudo_tcp *pseudo,
-                                 char *buff);
 #endif

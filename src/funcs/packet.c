@@ -1,7 +1,55 @@
-#include "packet_build_funcs.h"
-#include "checksum_funcs.h"
+#include <netinet/ip.h>
+#include "packet.h"
 
-void build_syn_packet(char *dst_ip, unsigned short dst_port, char *buff,
+static unsigned short calc_ip_checksum(struct iphdr *ip) {
+
+  int ihl_len = ip->ihl * 4;
+  int sum = 0;
+  unsigned short *ptr = (unsigned short *)ip;
+  while (ihl_len > 1) {
+    sum += *ptr;
+    ptr++;
+    ihl_len -= 2;
+  }
+  // ipv4 len is always /4
+  while ((sum >> 16) != 0) {
+    sum = (sum & 0xffff) + (sum >> 16);
+  }
+
+  return (unsigned short)~sum;
+}
+
+static unsigned short calc_tcp_checksum(struct tcphdr *tcp, struct pseudo_tcp *pseudo,
+                                 char *buff) {
+
+  u_int16_t *ptr = (u_int16_t *)pseudo;
+  int all_len = tcp->doff * 4;
+  int sum = 0;
+
+  for (int i = sizeof(struct pseudo_tcp); i > 1; i -= 2) {
+    sum += *ptr;
+    ptr++;
+  }
+  ptr = (unsigned short *)(buff + sizeof(struct iphdr));
+
+  while (all_len > 1) {
+    sum += *ptr;
+    ptr++;
+    all_len -= 2;
+  }
+
+  if (all_len == 1) { // data is uneven
+    uint8_t *last_byte = (uint8_t *)ptr;
+    sum += (uint16_t)(*last_byte);
+  }
+  while ((sum >> 16) != 0) {
+    sum = (sum & 0xffff) + (sum >> 16);
+  }
+
+  return (unsigned short)~sum;
+}
+
+void build_syn_packet(int dst_ip, unsigned short dst_port, char *buff,
                       uint32_t local_ip) {
 
   struct pseudo_tcp pseudo = {0};
@@ -18,11 +66,11 @@ void build_syn_packet(char *dst_ip, unsigned short dst_port, char *buff,
   ip->protocol = IPPROTO_TCP;
   ip->check = 0;
   ip->saddr = local_ip;
-  inet_pton(AF_INET, dst_ip, &ip->daddr);
+  ip->daddr = dst_ip;
 
   // PSEUDO TCP
   pseudo.source_addr = local_ip;
-  inet_pton(AF_INET, dst_ip, &pseudo.dest_addr);
+  pseudo.dest_addr = ip->daddr;
 
   ip->check = calc_ip_checksum(ip);
 

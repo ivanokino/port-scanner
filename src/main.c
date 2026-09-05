@@ -1,10 +1,10 @@
-#include "checksum_funcs.h"
-#include "options_parse.h"
-#include "packet_build_funcs.h"
+#include "packet.h"
+#include "options.h"
+#include "utils.h"
 #include "pthread.h"
-#include "rand_funcs.h"
 #include "reader_thread.h"
 #include "time.h"
+#include "sender.h"
 #include <arpa/inet.h>
 #include <errno.h>
 #include <getopt.h>
@@ -26,6 +26,7 @@ int main(int argc, char *argv[]) {
   static struct option options[] = {{"all", no_argument, 0, 'a'},
                                     {"ports", required_argument, 0, 'p'},
                                     {"help", no_argument, 0, 'h'},
+                                    {"speed", required_argument, 0, 's'},
                                     {0, 0, 0, 0}
 
   };
@@ -43,9 +44,13 @@ int main(int argc, char *argv[]) {
     dst_ip = "127.0.0.1";
   }
 
-  uint32_t local_ip = get_local_ip(dst_ip);
+  unsigned int dst_ip_int;
+  inet_pton(AF_INET, dst_ip, &dst_ip_int);
 
-  while ((opt = getopt_long(argc, argv, "ahp:", options, NULL)) != -1) {
+  uint32_t local_ip = get_local_ip(dst_ip_int);
+
+  int speed = 3;
+  while ((opt = getopt_long(argc, argv, "ahp:s:", options, NULL)) != -1) {
     switch (opt) {
     case 'a':
       start_port = 1;
@@ -58,7 +63,11 @@ int main(int argc, char *argv[]) {
       return 0;
 
     case 'p': {
-      struct ports ports = parse_p(optarg);
+
+      struct ports ports;
+
+      ports = parse_p(optarg);
+
       start_port = ports.start_port;
       end_port = ports.end_port;
 
@@ -69,10 +78,13 @@ int main(int argc, char *argv[]) {
 
       break;
     }
+    case 's':
+      speed = strtol(optarg, NULL, 10);
+      break;
     }
   }
 
-  unsigned short *ports =
+  unsigned short *ports_arr =
       malloc((end_port - start_port + 1) * sizeof(unsigned short));
 
   char buff[4096] = {0};
@@ -83,10 +95,8 @@ int main(int argc, char *argv[]) {
     exit(EXIT_FAILURE);
   }
   struct sockaddr_in sin = {0};
-  const struct sockaddr *sin_ptr = (const struct sockaddr *)&sin;
-  struct iphdr *ip = (struct iphdr *)buff;
-  struct pseudo_tcp pseudo = {0};
-  struct tcphdr *tcp = (struct tcphdr *)(buff + sizeof(struct iphdr));
+  struct sockaddr *sin_ptr = (struct sockaddr *)&sin;
+
 
   int one = 1;
   int bs = 100 * 1024 * 1024; // big buffer
@@ -98,13 +108,9 @@ int main(int argc, char *argv[]) {
   sin.sin_port = htons(start_port);
   sin.sin_addr.s_addr = inet_addr(dst_ip);
 
-  make_rand_array(start_port, end_port, ports);
+  make_rand_array(start_port, end_port, ports_arr);
 
-  int current_port = start_port;
 
-  int pack_counter = 0;
-
-  int arr_index_counter = 0;
 
   unsigned long int thread_id, create_status;
   create_status =
@@ -113,28 +119,24 @@ int main(int argc, char *argv[]) {
     printf("error in pthread_create\n");
     return 1;
   }
-  struct timespec ts = {0};
-  ts.tv_nsec = 10000000;
 
-  while (1) {
-    if (current_port <= end_port) {
-      // nanosleep(&ts, NULL);
-      if (pack_counter == 50) {
-        nanosleep(&ts, NULL);
-        pack_counter = 0;
-      }
+  struct scan_s data;
+    data.sock_fd = sock_fd;
+    data.local_ip = local_ip;
+    data.speed = speed;
+    data.buff = buff;
+    data.start_port = start_port;
+    data.end_port = end_port;
+    data.ports_arr = ports_arr;
+    data.sin_ptr = sin_ptr;
+    data.dst_ip  = dst_ip_int;
+  
 
-      build_syn_packet(dst_ip, ports[arr_index_counter], buff, local_ip);
-      sendto(sock_fd, buff, ntohs(ip->tot_len), 0, sin_ptr, sizeof(sin));
-      pack_counter++;
-      current_port++;
-      arr_index_counter++;
-    } else {
-      break;
-    }
-  }
+
+  start_sending((struct scan_s*)&data);
+
+
   atomic_store(&scan_finished, 1);
-
   pthread_join(thread_id, NULL);
   close(sock_fd);
   return 0;
