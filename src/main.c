@@ -57,8 +57,9 @@ int main(int argc, char *argv[]) {
       end_port = 65535;
       break;
     case 'h':
-      printf("-a - scan all ports\n-p - write ports to scan(example: -p "
-             "1000-5000\n");
+printf("-a - scan all ports\n"
+           "-p - write ports to scan (example: -p 1000-5000)\n"
+           "-s [0-4] - speed modes (0: VERY_SLOW, 1: SLOW, 2: NORMAL, 3: FAST, 4: VERY_FAST)\n");
 
       return 0;
 
