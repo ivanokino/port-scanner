@@ -1,4 +1,3 @@
-#include <utils.h>
 #include "packet.h"
 #include <errno.h>
 #include <memory.h>
@@ -9,6 +8,7 @@
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <utils.h>
 #define SOURCE_PORT 8080
 
 extern atomic_bool scan_finished;

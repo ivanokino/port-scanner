@@ -1,31 +1,36 @@
 #include "sender.h"
-#include <time.h>
 #include "packet.h"
+#include <stdlib.h>
+#include <time.h>
 
 void start_sending(struct scan_s *scan_s) {
 
-    struct timespec ts = {0};
-    char is_very_fast = 0;
+  struct timespec ts = {0};
+  char is_very_fast = 0;
 
-switch (scan_s->speed) {
-    case VERY_SLOW:
-        ts.tv_sec = 3;
-        break;
-    case SLOW:
-        ts.tv_nsec = 100000000;
-        break;
-    case NORMAL:
-        ts.tv_nsec = 10000000;
-        break;
-    case FAST:
-        ts.tv_nsec = 1000000;
-        break;
-    case VERY_FAST:
-        is_very_fast = 1;
-        break;
+  long random_range = 0;
+
+  switch (scan_s->speed) {
+  case VERY_SLOW:
+    ts.tv_sec = 3;
+    random_range = 50000000;
+    break;
+  case SLOW:
+    ts.tv_nsec = 100000000;
+    random_range = 30000000;
+    break;
+  case NORMAL:
+    ts.tv_nsec = 10000000;
+    random_range = 3000000;
+    break;
+  case FAST:
+    ts.tv_nsec = 1000000;
+    random_range = 500000;
+    break;
+  case VERY_FAST:
+    is_very_fast = 1;
+    break;
   }
-
-
 
   int local_ip = scan_s->local_ip;
 
@@ -46,9 +51,12 @@ switch (scan_s->speed) {
   while (1) {
     if (current_port <= end_port) {
 
-      if(is_very_fast != 1)
-      nanosleep(&ts, NULL);
-  
+      if (is_very_fast != 1) {
+        long prev_time = ts.tv_nsec;
+        ts.tv_nsec += rand() % random_range;
+        nanosleep(&ts, NULL);
+        ts.tv_nsec = prev_time;
+      }
 
       build_syn_packet(dst_ip, ports[arr_index_counter], buff, local_ip);
       sendto(sock_fd, buff, ntohs(ip->tot_len), 0, sin_ptr,
@@ -61,4 +69,3 @@ switch (scan_s->speed) {
     }
   }
 }
-

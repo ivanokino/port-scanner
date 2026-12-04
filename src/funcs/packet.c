@@ -1,4 +1,3 @@
-#include <netinet/ip.h>
 #include "packet.h"
 
 static unsigned short calc_ip_checksum(struct iphdr *ip) {
@@ -19,8 +18,8 @@ static unsigned short calc_ip_checksum(struct iphdr *ip) {
   return (unsigned short)~sum;
 }
 
-static unsigned short calc_tcp_checksum(struct tcphdr *tcp, struct pseudo_tcp *pseudo,
-                                 char *buff) {
+static unsigned short calc_tcp_checksum(struct tcphdr *tcp,
+                                        struct pseudo_tcp *pseudo, char *buff) {
 
   u_int16_t *ptr = (u_int16_t *)pseudo;
   int all_len = tcp->doff * 4;

@@ -1,6 +1,5 @@
 #ifndef SCANS
 #define SCANS
-#include "options.h"
 #include <netinet/in.h>
 #include <netinet/ip.h>
 #include <stdatomic.h>

@@ -1,12 +1,10 @@
-#include "packet.h"
 #include "options.h"
-#include "utils.h"
 #include "pthread.h"
 #include "reader_thread.h"
-#include "time.h"
 #include "sender.h"
+#include "time.h"
+#include "utils.h"
 #include <arpa/inet.h>
-#include <errno.h>
 #include <getopt.h>
 
 #include <unistd.h>
@@ -22,14 +20,14 @@
 
 atomic_bool scan_finished = 0;
 
-int main(int argc, char *argv[]) {
-  static struct option options[] = {{"all", no_argument, 0, 'a'},
-                                    {"ports", required_argument, 0, 'p'},
-                                    {"help", no_argument, 0, 'h'},
-                                    {"speed", required_argument, 0, 's'},
-                                    {0, 0, 0, 0}
+static struct option options[] = {{"all", no_argument, 0, 'a'},
+                                  {"ports", required_argument, 0, 'p'},
+                                  {"help", no_argument, 0, 'h'},
+                                  {"speed", required_argument, 0, 's'},
+                                  {0, 0, 0, 0}
 
-  };
+};
+int main(int argc, char *argv[]) {
   srand(time(NULL));
 
   int opt;
@@ -57,9 +55,10 @@ int main(int argc, char *argv[]) {
       end_port = 65535;
       break;
     case 'h':
-printf("-a - scan all ports\n"
-           "-p - write ports to scan (example: -p 1000-5000)\n"
-           "-s [0-4] - speed modes (0: VERY_SLOW, 1: SLOW, 2: NORMAL, 3: FAST, 4: VERY_FAST)\n");
+      printf("-a - scan all ports\n"
+             "-p - write ports to scan (example: -p 1000-5000)\n"
+             "-s [0-4] - speed modes (0: VERY_SLOW, 1: SLOW, 2: NORMAL, 3: "
+             "FAST, 4: VERY_FAST)\n");
 
       return 0;
 
@@ -98,7 +97,6 @@ printf("-a - scan all ports\n"
   struct sockaddr_in sin = {0};
   struct sockaddr *sin_ptr = (struct sockaddr *)&sin;
 
-
   int one = 1;
   int bs = 100 * 1024 * 1024; // big buffer
 
@@ -111,8 +109,6 @@ printf("-a - scan all ports\n"
 
   make_rand_array(start_port, end_port, ports_arr);
 
-
-
   unsigned long int thread_id, create_status;
   create_status =
       pthread_create(&thread_id, NULL, (void *)thread_read, (void *)&sock_fd);
@@ -122,20 +118,17 @@ printf("-a - scan all ports\n"
   }
 
   struct scan_s data;
-    data.sock_fd = sock_fd;
-    data.local_ip = local_ip;
-    data.speed = speed;
-    data.buff = buff;
-    data.start_port = start_port;
-    data.end_port = end_port;
-    data.ports_arr = ports_arr;
-    data.sin_ptr = sin_ptr;
-    data.dst_ip  = dst_ip_int;
-  
+  data.sock_fd = sock_fd;
+  data.local_ip = local_ip;
+  data.speed = speed;
+  data.buff = buff;
+  data.start_port = start_port;
+  data.end_port = end_port;
+  data.ports_arr = ports_arr;
+  data.sin_ptr = sin_ptr;
+  data.dst_ip = dst_ip_int;
 
-
-  start_sending((struct scan_s*)&data);
-
+  start_sending((struct scan_s *)&data);
 
   atomic_store(&scan_finished, 1);
   pthread_join(thread_id, NULL);
